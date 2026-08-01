@@ -18,6 +18,10 @@ const VALIDATION_REQUESTS: Record<ModelProvider, { url: string; headers: (apiKey
       url: "https://openrouter.ai/api/v1/key",
       headers: (apiKey) => ({ authorization: `Bearer ${apiKey}` }),
     },
+    fireworks: {
+      url: "https://api.fireworks.ai/inference/v1/models",
+      headers: (apiKey) => ({ authorization: `Bearer ${apiKey}` }),
+    },
   };
 
 async function actor(ctx: ApiCtx) {

@@ -30,8 +30,8 @@ export interface Config {
   databaseUrl?: string;
   harness: "mock" | "pi" | "opencode" | "codex" | "claude";
   securityPosture: SecurityPosture;
-  sandboxBackend: "aws" | "local" | "sprites";
-  sandboxSecondaryBackend?: "aws" | "local" | "sprites";
+  sandboxBackend: "aws" | "local" | "sprites" | "blaxel";
+  sandboxSecondaryBackend?: "aws" | "local" | "sprites" | "blaxel";
   deployProvider: "docker" | "aws";
   egressServiceHosts?: string[];
   brandingDefault?: { accent?: string; mark?: string; selfLabel?: string };
@@ -49,6 +49,7 @@ export interface Config {
   anthropicApiKey?: string;
   openaiApiKey?: string;
   openrouterApiKey?: string;
+  fireworksApiKey?: string;
   modelProvider?: ModelProvider;
   piCaptureRequests: boolean;
   piSystemCacheSplit: boolean;
@@ -140,6 +141,7 @@ export interface Config {
   awsSandbox: AwsSandboxEnv;
   localSandbox: LocalSandboxEnv;
   spritesSandbox: SpritesSandboxEnv;
+  blaxelSandbox: BlaxelSandboxEnv;
   awsDeploy: AwsDeployEnv;
 }
 
@@ -155,6 +157,7 @@ export function providerKeysPresent(config: Config): ModelProviderAvailability {
     anthropic: Boolean(config.anthropicApiKey),
     openai: Boolean(config.openaiApiKey),
     openrouter: Boolean(config.openrouterApiKey),
+    fireworks: Boolean(config.fireworksApiKey),
   };
 }
 
@@ -267,6 +270,41 @@ interface SpritesSandboxEnv {
   namePrefix?: string;
   egressProxyUrl?: string;
   defaultTimeoutSec?: number;
+}
+
+interface BlaxelSandboxEnv {
+  apiKey?: string;
+  workspaceName?: string;
+  image?: string;
+  region?: string;
+  memoryMb?: number;
+  storageMb?: number;
+  namePrefix?: string;
+  homeDir?: string;
+  defaultTimeoutSec?: number;
+}
+
+function blaxelSandboxEnv(env: NodeJS.ProcessEnv): BlaxelSandboxEnv {
+  const parsed: BlaxelSandboxEnv = {
+    ...(env.BLAXEL_API_KEY ? { apiKey: env.BLAXEL_API_KEY } : {}),
+    ...(env.BLAXEL_WORKSPACE ? { workspaceName: env.BLAXEL_WORKSPACE } : {}),
+    ...(env.BLAXEL_SANDBOX_IMAGE ? { image: env.BLAXEL_SANDBOX_IMAGE } : {}),
+    ...(env.BLAXEL_SANDBOX_REGION ? { region: env.BLAXEL_SANDBOX_REGION } : {}),
+    ...(numEnvStrict("BLAXEL_SANDBOX_MEMORY_MB", env.BLAXEL_SANDBOX_MEMORY_MB) !== undefined
+      ? { memoryMb: numEnvStrict("BLAXEL_SANDBOX_MEMORY_MB", env.BLAXEL_SANDBOX_MEMORY_MB) }
+      : {}),
+    ...(numEnvStrict("BLAXEL_SANDBOX_STORAGE_MB", env.BLAXEL_SANDBOX_STORAGE_MB) !== undefined
+      ? { storageMb: numEnvStrict("BLAXEL_SANDBOX_STORAGE_MB", env.BLAXEL_SANDBOX_STORAGE_MB) }
+      : {}),
+    ...(env.BLAXEL_SANDBOX_NAME_PREFIX ? { namePrefix: env.BLAXEL_SANDBOX_NAME_PREFIX } : {}),
+    ...(env.BLAXEL_SANDBOX_HOME_DIR ? { homeDir: env.BLAXEL_SANDBOX_HOME_DIR } : {}),
+    ...(numEnvStrict("SANDBOX_TIMEOUT_SEC", env.SANDBOX_TIMEOUT_SEC) !== undefined
+      ? { defaultTimeoutSec: numEnvStrict("SANDBOX_TIMEOUT_SEC", env.SANDBOX_TIMEOUT_SEC) }
+      : {}),
+  };
+  if (parsed.apiKey) process.env.BL_API_KEY = parsed.apiKey;
+  if (parsed.workspaceName) process.env.BL_WORKSPACE = parsed.workspaceName;
+  return parsed;
 }
 
 function spritesSandboxEnv(env: NodeJS.ProcessEnv): SpritesSandboxEnv {
@@ -474,8 +512,10 @@ function harnessEnvStrict(value: string | undefined): Config["harness"] {
 function sandboxBackendEnvStrict(value: string | undefined, name = "SANDBOX_BACKEND"): Config["sandboxBackend"] {
   if (value === undefined || value.trim() === "") return "local";
   const backend = value.trim();
-  if (backend === "aws" || backend === "local" || backend === "sprites") return backend;
-  throw new Error(`${name}=${JSON.stringify(value)} is not recognized — use aws, local, or sprites, or unset it.`);
+  if (backend === "aws" || backend === "local" || backend === "sprites" || backend === "blaxel") return backend;
+  throw new Error(
+    `${name}=${JSON.stringify(value)} is not recognized — use aws, local, sprites, or blaxel, or unset it.`,
+  );
 }
 
 function secretsBackendEnvStrict(value: string | undefined, prefix: string): Config["secretsBackend"] {
@@ -577,7 +617,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const dataDir = resolve(env.DATA_DIR ?? "./data");
   if (env.NODE_ENV === "production" && !env.SANDBOX_BACKEND?.trim()) {
-    throw new Error("SANDBOX_BACKEND must be set explicitly in production — use sprites, aws, or local.");
+    throw new Error("SANDBOX_BACKEND must be set explicitly in production — use sprites, aws, blaxel, or local.");
   }
   const sandboxBackend = sandboxBackendEnvStrict(env.SANDBOX_BACKEND);
   const secondaryRaw = env.SANDBOX_SECONDARY_BACKEND?.trim();
@@ -727,6 +767,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     ...(env.ANTHROPIC_API_KEY ? { anthropicApiKey: env.ANTHROPIC_API_KEY } : {}),
     ...(env.OPENAI_API_KEY ? { openaiApiKey: env.OPENAI_API_KEY } : {}),
     ...(env.OPENROUTER_API_KEY ? { openrouterApiKey: env.OPENROUTER_API_KEY } : {}),
+    ...(env.FIREWORKS_API_KEY ? { fireworksApiKey: env.FIREWORKS_API_KEY } : {}),
     ...(modelProvider ? { modelProvider } : {}),
     ...(env.ADMIN_GRANTS ? { adminGrants: env.ADMIN_GRANTS } : {}),
     piCaptureRequests: boolEnvStrict("PI_CAPTURE_REQUESTS", env.PI_CAPTURE_REQUESTS) ?? true,
@@ -850,6 +891,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     awsSandbox: awsSandboxEnv(env),
     localSandbox: localSandboxEnv(env),
     spritesSandbox: spritesSandboxEnv(env),
+    blaxelSandbox: blaxelSandboxEnv(env),
     awsDeploy: awsDeployEnv(env),
   };
 }

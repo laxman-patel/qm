@@ -38,6 +38,7 @@ function start(
       anthropic: Boolean(config.anthropicApiKey),
       openai: Boolean(config.openaiApiKey),
       openrouter: Boolean(config.openrouterApiKey),
+      fireworks: Boolean(config.fireworksApiKey),
     },
     admin: built.admin,
     auditLog: built.auditLog,
@@ -60,6 +61,7 @@ test("admin model credentials are encrypted, write-only, live, and removable", a
         { provider: "anthropic", configured: true, source: "environment" },
         { provider: "openai", configured: false, source: "absent" },
         { provider: "openrouter", configured: false, source: "absent" },
+        { provider: "fireworks", configured: false, source: "absent" },
       ],
       models: [
         { id: "claude-fable-5", name: "Claude Fable 5", provider: "anthropic" },
@@ -71,6 +73,8 @@ test("admin model credentials are encrypted, write-only, live, and removable", a
         { id: "gpt-5.6-terra", name: "GPT-5.6 Terra", provider: "openai" },
         { id: "gpt-5.6-luna", name: "GPT-5.6 Luna", provider: "openai" },
         { id: "openrouter/auto", name: "OpenRouter Auto", provider: "openrouter" },
+        { id: "kimi-k2p6", name: "Kimi K2.6", provider: "fireworks" },
+        { id: "deepseek-v4-pro", name: "DeepSeek V4 Pro", provider: "fireworks" },
       ],
     });
     const scopeBefore = await fetch(`${srv.base}/v1/admin/scopes/org%3Adefault-org`, { headers: ADMIN });
@@ -130,6 +134,26 @@ test("OpenRouter validation uses an authenticated endpoint", async () => {
     assert.equal(response.status, 400);
     assert.equal(requested, "https://openrouter.ai/api/v1/key");
     assert.equal(await srv.built.modelCredentials.resolve("openrouter"), null);
+  } finally {
+    await srv.close();
+  }
+});
+
+test("Fireworks validation uses an authenticated endpoint", async () => {
+  let requested = "";
+  const srv = start({}, async (input) => {
+    requested = String(input);
+    return new Response(null, { status: 401 });
+  });
+  try {
+    const response = await fetch(`${srv.base}/v1/admin/model-providers/fireworks`, {
+      method: "PUT",
+      headers: ADMIN,
+      body: JSON.stringify({ apiKey: "not-a-real-key" }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal(requested, "https://api.fireworks.ai/inference/v1/models");
+    assert.equal(await srv.built.modelCredentials.resolve("fireworks"), null);
   } finally {
     await srv.close();
   }

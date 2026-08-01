@@ -38,8 +38,8 @@ SLACK_BOT_TOKEN=xoxb-… SLACK_APP_TOKEN=xapp-… \
 npm start
 ```
 
-(`OPENAI_API_KEY` or `OPENROUTER_API_KEY` works in place of `ANTHROPIC_API_KEY`; the base
-model follows whichever provider you configure.)
+(`OPENAI_API_KEY`, `OPENROUTER_API_KEY`, or `FIREWORKS_API_KEY` works in place of
+`ANTHROPIC_API_KEY`; the base model follows whichever provider you configure.)
 
 (Or put the tokens in the repo-root `.env` — `npm start` loads it via
 `node --env-file-if-exists`.) It logs `connected as @agent …` when live; without

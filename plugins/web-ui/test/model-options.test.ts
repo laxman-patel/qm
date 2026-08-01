@@ -92,6 +92,24 @@ test("runtime options preserve a fetched OpenRouter model as the selected web tu
   assert.equal(defaultModelValue(), "pi:anthropic/claude-sonnet-4.5");
 });
 
+test("a fireworks model from the server catalog produces a real picker option", () => {
+  applyRuntimeOptions(
+    ["pi"],
+    { pi: ["kimi-k2p6", "deepseek-v4-pro"] },
+    { harnessId: "pi", modelId: "kimi-k2p6" },
+    {
+      "kimi-k2p6": { name: "Kimi K2.6", provider: "fireworks" },
+      "deepseek-v4-pro": { name: "DeepSeek V4 Pro", provider: "fireworks" },
+    },
+  );
+  const values = getModelOptions().map((o) => [o.value, o.model.provider]);
+  assert.deepEqual(values, [
+    ["pi:kimi-k2p6", "fireworks"],
+    ["pi:deepseek-v4-pro", "fireworks"],
+  ]);
+  assert.equal(defaultModelValue(), "pi:kimi-k2p6");
+});
+
 test("runtime options hide retired persisted model ids", () => {
   applyRuntimeOptions(
     ["claude", "codex"],

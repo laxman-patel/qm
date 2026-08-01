@@ -9,7 +9,7 @@ export const THINKING_LEVELS = ["auto", "low", "medium", "high", "xhigh", "max",
 export const HARNESS_IDS = ["pi", "opencode", "codex", "claude", "mock"] as const;
 export type HarnessId = (typeof HARNESS_IDS)[number];
 
-export const MODEL_PROVIDERS = ["anthropic", "openai", "openrouter"] as const;
+export const MODEL_PROVIDERS = ["anthropic", "openai", "openrouter", "fireworks"] as const;
 export type ModelProvider = (typeof MODEL_PROVIDERS)[number];
 
 export function isModelProvider(value: unknown): value is ModelProvider {
@@ -33,6 +33,7 @@ interface ModelEntry {
     template: string;
     input: number;
     output: number;
+    cacheRead?: number;
     cacheWrite?: number;
     contextWindow: number;
     maxTokens: number;
@@ -87,6 +88,52 @@ export const MODEL_REGISTRY: readonly ModelEntry[] = [
     clone: { ...GPT_56_CLONE, input: 1, output: 6 },
   },
   { id: "openrouter/auto", name: "OpenRouter Auto", fastMode: false, webui: true, base: true },
+  {
+    id: "kimi-k2p6",
+    name: "Kimi K2.6",
+    fastMode: false,
+    webui: true,
+    base: true,
+    clone: {
+      template: "accounts/fireworks/models/kimi-k2p6",
+      input: 0.95,
+      output: 4,
+      cacheRead: 0.16,
+      contextWindow: 262_000,
+      maxTokens: 131_072,
+    },
+  },
+  {
+    id: "deepseek-v4-pro",
+    name: "DeepSeek V4 Pro",
+    fastMode: false,
+    webui: true,
+    base: true,
+    clone: {
+      template: "accounts/fireworks/models/deepseek-v4-pro",
+      input: 1.74,
+      output: 3.48,
+      cacheRead: 0.145,
+      contextWindow: 1_000_000,
+      maxTokens: 384_000,
+    },
+  },
+  {
+    id: "gpt-oss-20b",
+    name: "GPT OSS 20B",
+    fastMode: false,
+    webui: false,
+    base: false,
+    auxiliary: true,
+    clone: {
+      template: "accounts/fireworks/models/gpt-oss-20b",
+      input: 0.07,
+      output: 0.3,
+      cacheRead: 0.035,
+      contextWindow: 131_072,
+      maxTokens: 32_768,
+    },
+  },
   { id: "claude-opus-4-7", name: "Claude Opus 4.7", fastMode: true, webui: false, base: false },
   { id: "claude-opus-4-6", name: "Claude Opus 4.6", fastMode: true, webui: false, base: false },
 ];
@@ -136,7 +183,7 @@ export function resolveModel(id: string): PiModel | undefined {
           cost: {
             input: entry.clone.input,
             output: entry.clone.output,
-            cacheRead: entry.clone.input / 10,
+            cacheRead: entry.clone.cacheRead ?? entry.clone.input / 10,
             cacheWrite: entry.clone.cacheWrite ?? 0,
           },
         })
@@ -170,8 +217,15 @@ export function modelSupportedByHarness(id: string | undefined, harness: string)
   if (!id) return false;
   if (harness === "pi" || harness === "opencode" || harness === "mock") return Boolean(resolveModel(id));
   const provider = resolveModel(id)?.provider;
-  if (harness === "claude") return provider === "anthropic" || /^claude-/i.test(id);
-  if (harness === "codex") return provider === "openai" || /^(?:gpt-|o\d|codex|openai\/)/i.test(id);
+  if (harness === "claude") {
+    if (provider) return provider === "anthropic" || (provider === "openrouter" && /^claude-/i.test(id));
+    return /^claude-/i.test(id);
+  }
+  if (harness === "codex") {
+    if (provider)
+      return provider === "openai" || (provider === "openrouter" && /^(?:gpt-|o\d|codex|openai\/)/i.test(id));
+    return /^(?:gpt-|o\d|codex|openai\/)/i.test(id);
+  }
   return false;
 }
 
@@ -193,6 +247,7 @@ export interface ModelProviderAvailability {
   anthropic: boolean;
   openai: boolean;
   openrouter: boolean;
+  fireworks: boolean;
 }
 
 export function modelServiceable(id: string, providers: ModelProviderAvailability): boolean {
@@ -201,6 +256,7 @@ export function modelServiceable(id: string, providers: ModelProviderAvailabilit
   if (provider === "openai") return providers.openai;
   if (provider === "anthropic") return providers.anthropic;
   if (provider === "openrouter") return providers.openrouter;
+  if (provider === "fireworks") return providers.fireworks;
   return true;
 }
 
@@ -208,7 +264,12 @@ export function serviceableModelIds(ids: readonly string[], providers: ModelProv
   return ids.filter((id) => modelServiceable(id, providers));
 }
 
-export const ALL_PROVIDERS_AVAILABLE: ModelProviderAvailability = { anthropic: true, openai: true, openrouter: true };
+export const ALL_PROVIDERS_AVAILABLE: ModelProviderAvailability = {
+  anthropic: true,
+  openai: true,
+  openrouter: true,
+  fireworks: true,
+};
 
 export function modelProviderAvailabilityFor(
   harness: string,
@@ -216,13 +277,13 @@ export function modelProviderAvailabilityFor(
   managedKeys: ModelProviderAvailability = configKeys,
 ): ModelProviderAvailability {
   if (harness === "pi") return managedKeys;
-  if (harness === "opencode") return { ...configKeys, openrouter: false };
+  if (harness === "opencode") return { ...configKeys, openrouter: false, fireworks: false };
   if (harness === "codex") return configKeys;
   return ALL_PROVIDERS_AVAILABLE;
 }
 
 export function onlyProvider(provider: ModelProvider): ModelProviderAvailability {
-  return { anthropic: false, openai: false, openrouter: false, [provider]: true };
+  return { anthropic: false, openai: false, openrouter: false, fireworks: false, [provider]: true };
 }
 
 export function defaultModelForProvider(harness: string, provider: ModelProvider): string | undefined {

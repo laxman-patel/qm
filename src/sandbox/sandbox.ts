@@ -1,4 +1,13 @@
 import type { EgressPolicy, WorkspaceLayer } from "../types.ts";
+import { shortHash } from "../util/crypto.ts";
+
+export const sandboxScopeName = (prefix: string, id: string): string => {
+  const cleaned = id
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${prefix}-${cleaned.slice(0, 40).replace(/-+$/, "") || "scope"}-${shortHash(id)}`;
+};
 
 export interface SandboxHandle {
   id: string;

@@ -54,6 +54,13 @@ export const FIRST_PARTY_SECRET_SPECS: readonly SecretSpec[] = [
       'OpenRouter API key: bills the base model when modelProvider is "openrouter", an optional deployment fallback otherwise.',
   },
   {
+    name: "FIREWORKS_API_KEY",
+    service: "core",
+    required: { when: { kind: "model-provider", provider: "fireworks" }, optionalOtherwise: true },
+    description:
+      'Fireworks API key: bills the base model when modelProvider is "fireworks", an optional deployment fallback otherwise.',
+  },
+  {
     name: "OPENAI_API_KEY",
     service: "core",
     required: {
@@ -130,6 +137,13 @@ export const FIRST_PARTY_SECRET_SPECS: readonly SecretSpec[] = [
     required: { when: { kind: "env-equals", service: "core", name: "SANDBOX_BACKEND", value: "sprites" } },
     description: "Fly Sprites API token for the agent-computer substrate.",
     generate: "sprite login   # then copy the token from ~/.sprite/credentials",
+  },
+  {
+    name: "BLAXEL_API_KEY",
+    service: "core",
+    required: { when: { kind: "env-equals", service: "core", name: "SANDBOX_BACKEND", value: "blaxel" } },
+    description: "Blaxel API key for the agent-computer substrate (BLAXEL_WORKSPACE names the workspace).",
+    generate: "create one at https://app.blaxel.ai/profile/security",
   },
   {
     name: "DATABASE_URL",

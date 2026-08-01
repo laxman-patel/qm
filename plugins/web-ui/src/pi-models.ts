@@ -1,7 +1,7 @@
 import { getModel } from "@earendil-works/pi-ai";
 import type { Api, Model } from "@earendil-works/pi-ai";
 
-const KNOWN_PROVIDERS = ["anthropic", "openai", "openrouter"] as const;
+const KNOWN_PROVIDERS = ["anthropic", "openai", "openrouter", "fireworks"] as const;
 
 const CLONE_TEMPLATES: Readonly<Record<string, { template: string; name: string }>> = {
   "claude-fable-5": { template: "claude-opus-4-8", name: "Claude Fable 5" },
@@ -10,6 +10,9 @@ const CLONE_TEMPLATES: Readonly<Record<string, { template: string; name: string 
   "gpt-5.6-sol": { template: "gpt-5.5", name: "GPT-5.6 Sol" },
   "gpt-5.6-terra": { template: "gpt-5.5", name: "GPT-5.6 Terra" },
   "gpt-5.6-luna": { template: "gpt-5.5", name: "GPT-5.6 Luna" },
+  "kimi-k2p6": { template: "accounts/fireworks/models/kimi-k2p6", name: "Kimi K2.6" },
+  "deepseek-v4-pro": { template: "accounts/fireworks/models/deepseek-v4-pro", name: "DeepSeek V4 Pro" },
+  "gpt-oss-20b": { template: "accounts/fireworks/models/gpt-oss-20b", name: "GPT OSS 20B" },
 };
 
 type PiModel = Model<Api>;

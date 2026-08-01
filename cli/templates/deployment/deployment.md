@@ -69,9 +69,9 @@ npm install
 lands in the deployment repository and its lockfile rather than in the command
 that bootstraps it.
 
-`--model-provider` takes `anthropic`, `openai`, or `openrouter` and defaults to
-`anthropic`. It writes `modelProvider` into the scaffolded config, which is what
-promotes that provider's key from an optional fallback to a required secret.
+`--model-provider` takes `anthropic`, `openai`, `openrouter`, or `fireworks` and
+defaults to `anthropic`. It writes `modelProvider` into the scaffolded config, which
+is what promotes that provider's key from an optional fallback to a required secret.
 
 For an already-initialized clone, install reproducibly. Use `npm ci` when
 `package-lock.json` exists; otherwise use `npm install` to create it:
@@ -184,11 +184,11 @@ administrator and then fails their first message.
 
 `modelProvider` also picks the model itself, so no model id has to be chosen at
 deploy time: Anthropic serves `claude-opus-5`, OpenAI `gpt-5.6-sol`, OpenRouter
-`openrouter/auto`. Set `model` in `qm.config.jsonc` only to override that, and
-only with a model the chosen provider can bill — a mismatch is refused at
-startup rather than at the first message. The same rule covers the harness:
-`HARNESS` `codex` runs OpenAI models alone, `claude` runs Anthropic models
-alone, and `openrouter` needs the default `pi` harness.
+`openrouter/auto`, Fireworks `kimi-k2p6`. Set `model` in `qm.config.jsonc` only to
+override that, and only with a model the chosen provider can bill — a mismatch is
+refused at startup rather than at the first message. The same rule covers the
+harness: `HARNESS` `codex` runs OpenAI models alone, `claude` runs Anthropic
+models alone, and `openrouter` or `fireworks` needs the default `pi` harness.
 
 An operator may still prefer to hold the key centrally and rotate it from the
 Admin page. That is a deliberate choice, not the default: drop `modelProvider`

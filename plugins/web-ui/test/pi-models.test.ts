@@ -30,6 +30,19 @@ test("models this pi-ai build lacks are cloned from a template of their own prov
   assert.equal(sol.provider, "openai", "an OpenAI model never resolves through an Anthropic template");
 });
 
+test("fireworks registry ids resolve through fireworks templates", () => {
+  for (const [id, name] of [
+    ["kimi-k2p6", "Kimi K2.6"],
+    ["deepseek-v4-pro", "DeepSeek V4 Pro"],
+    ["gpt-oss-20b", "GPT OSS 20B"],
+  ] as const) {
+    const model = getBaseModel(id);
+    assert.equal(model.id, id);
+    assert.equal(model.name, name);
+    assert.equal(model.provider, "fireworks", `${id} resolved through another provider's template`);
+  }
+});
+
 test("fast-mode support is fed from core's runtime config, not a hardcoded client copy", () => {
   setFastModeModelIds([]);
   assert.equal(modelSupportsFastMode("claude-opus-4-8"), false);

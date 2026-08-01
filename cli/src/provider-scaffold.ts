@@ -45,7 +45,7 @@ function renderConfig(orgId: string, values: ConfigValues): string {
   // and "aws" runs the control plane on ECS and agent computers on Lambda MicroVMs.
   "target": ${JSON.stringify(values.target)},
 
-  // The vendor supplying the base model: "anthropic", "openai", or "openrouter"
+  // The vendor supplying the base model: "anthropic", "openai", "openrouter", or "fireworks"
   // (one key, many models). Naming one makes that vendor's API key a required
   // deployment secret and points the base model at that vendor: \`qm setup\`
   // collects the key, \`qm doctor\` proves the provider accepts it, and \`qm up\`
