@@ -1,6 +1,6 @@
 FROM node:24-alpine@sha256:a0b9bf06e4e6193cf7a0f58816cc935ff8c2a908f81e6f1a95432d679c54fbfd
 
-RUN apk add --no-cache ca-certificates curl git git-daemon
+RUN apk add --no-cache ca-certificates curl git git-daemon su-exec
 
 WORKDIR /app
 
@@ -20,7 +20,9 @@ ENV DATA_DIR=/data
 ARG GIT_SHA=
 ENV GIT_SHA=$GIT_SHA
 RUN mkdir -p /data && chown node:node /data
+COPY deploy/core/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
 EXPOSE 8080
 
-USER node
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["node", "src/index.ts"]
